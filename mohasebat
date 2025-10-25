@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاسبه‌گر مالی شخصی V7</title>
+<style>
+body {
+  font-family: "Vazirmatn", sans-serif;
+  background-color: #f0f0f5;
+  margin: 0;
+  padding: 0;
+}
+header {
+  background-color: #4B0082;
+  color: white;
+  padding: 12px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+}
+nav {
+  display: flex;
+  justify-content: space-around;
+  background-color: #ddd;
+}
+nav button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+}
+nav button.active {
+  background-color: #4B0082;
+  color: white;
+}
+section {
+  display: none;
+  padding: 15px;
+}
+section.active {
+  display: block;
+}
+
+/* رنگ تب‌ها */
+#dailyTab      { background-color: #E6E6FA; }        /* بنفش روشن */
+#reminderTab   { background-color: #FFB6C1; }        /* صورتی قرمز برای یادآوری‌ها */
+#paymentTab    { background-color: #FFFACD; }        /* زرد برای پرداخت‌ها */
+#summaryTab    { background-color: #90EE90; }        /* سبز برای جمع کل */
+#incomeTab     { background-color: #1E90FF; color: white; } /* آبی فیروزه‌ای برای درآمد */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th, .table td {
+  border: 1px solid #aaa;
+  padding: 6px;
+  text-align: center;
+}
+.table th {
+  background-color: #555;
+  color: white;
+}
+input[type="text"], input[type="number"] {
+  width: 90%;
+}
+.status {
+  transform: scale(1.4);
+}
+</style>
+</head>
+<body>
+
+<header>📊 محاسبه‌گر مالی شخصی V7</header>
+
+<nav>
+  <button id="btnDaily">مالی روزانه</button>
+  <button id="btnReminder">یادآوری‌</button>
+  <button id="btnPayment">پرداختی‌ها</button>
+  <button id="btnIncome">درآمدها</button>
+  <button id="btnSummary">جمع خالص</button>
+</nav>
+
+<!-- تب مالی روزانه -->
+<section id="dailyTab" class="active">
+  <h3>💰 ثبت هزینه‌های روزانه</h3>
+  تاریخ (شمسی): <input type="text" id="dailyDate" placeholder="مثلاً ۱۴۰۴/۰۷/۳۰"><br><br>
+  <table class="table" id="dailyTable">
+    <tr><th>شرح</th><th>مبلغ (ریال)</th></tr>
+  </table>
+  <button onclick="addDailyRow()">➕ افزودن ردیف</button>
+</section>
+
+<!-- تب یادآوری‌ها -->
+<section id="reminderTab">
+  <h3>🔔 یادآوری پرداخت‌ها</h3>
+  <table class="table" id="reminderTable">
+    <tr><th>شرح</th><th>مبلغ</th><th>وضعیت ✔️</th></tr>
+  </table>
+  <button onclick="addReminderRow()">➕ افزودن یادآوری</button>
+</section>
+
+<!-- تب پرداختی‌ها -->
+<section id="paymentTab">
+  <h3>💳 پرداختی‌های انجام‌شده</h3>
+  <table class="table" id="paymentTable">
+    <tr><th>شرح</th><th>مبلغ</th><th>وضعیت پرداخت ✔️</th></tr>
+  </table>
+  <button onclick="addPaymentRow()">➕ افزودن پرداخت</button>
+</section>
+
+<!-- تب درآمدها -->
+<section id="incomeTab">
+  <h3>💠 ثبت درآمدها و سودها</h3>
+  <table class="table" id="incomeTable">
+    <tr><th>شرح</th><th>مبلغ</th><th>وضعیت دریافت ✔️</th></tr>
+  </table>
+  <button onclick="addIncomeRow()">➕ افزودن درآمد</button>
+</section>
+
+<!-- تب جمع خالص -->
+<section id="summaryTab">
+  <h3>📈 گزارش و مانده خالص</h3>
+  <p>🔹 جمع کل هزینه‌ها: <span id="totalCost">0</span> ریال</p>
+  <p>🔹 جمع کل درآمدها: <span id="totalIncome">0</span> ریال</p>
+  <p>💎 مانده خالص (درآمد - هزینه): <span id="netBalance">0</span> ریال</p>
+</section>
+
+<script>
+let tabs = {
+  btnDaily: "dailyTab",
+  btnReminder: "reminderTab",
+  btnPayment: "paymentTab",
+  btnSummary: "summaryTab",
+  btnIncome: "incomeTab"
+};
+
+for (let btn in tabs) {
+  document.getElementById(btn).onclick = () => {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabs[btn]).classList.add('active');
+    document.getElementById(btn).classList.add('active');
+    updateSummary();
+  };
+}
+
+/* --- جدول هزینه روزانه --- */
+function addDailyRow() {
+  let t = document.getElementById("dailyTable");
+  let r = t.insertRow();
+  let c1 = r.insertCell(0);
+  let c2 = r.insertCell(1);
+  c1.innerHTML = '<input type="text" placeholder="شرح">';
+  c2.innerHTML = '<input type="number" value="0">';
+  saveData();
+}
+
+/* --- جدول یادآوری --- */
+function addReminderRow() {
+  let t = document.getElementById("reminderTable");
+  let r = t.insertRow();
+  r.insertCell(0).innerHTML = '<input type="text" placeholder="شرح">';
+  r.insertCell(1).innerHTML = '<input type="number" value="0">';
+  let s = r.insertCell(2);
+  s.innerHTML = '<input type="checkbox" class="status">';
+  s.querySelector('input').onchange = saveData;
+  saveData();
+}
+
+/* --- جدول پرداختی‌ها --- */
+function addPaymentRow() {
+  let t = document.getElementById("paymentTable");
+  let r = t.insertRow();
+  r.insertCell(0).innerHTML = '<input type="text" placeholder="شرح">';
+  r.insertCell(1).innerHTML = '<input type="number" value="0">';
+  let s = r.insertCell(2);
+  s.innerHTML = '<input type="checkbox" class="status">';
+  s.querySelector('input').onchange = saveData;
+  saveData();
+}
+
+/* --- جدول درآمدها --- */
+function addIncomeRow() {
+  let t = document.getElementById("incomeTable");
+  let r = t.insertRow();
+  r.insertCell(0).innerHTML = '<input type="text" placeholder="شرح">';
+  r.insertCell(1).innerHTML = '<input type="number" value="0">';
+  let s = r.insertCell(2);
+  s.innerHTML = '<input type="checkbox" class="status">';
+  s.querySelector('input').onchange = saveData;
+  saveData();
+}
+
+/* --- محاسبات و ذخیره --- */
+function updateSummary() {
+  let costs = [...document.querySelectorAll('#dailyTable input[type=number]')].map(el=>+el.value);
+  let income = [...document.querySelectorAll('#incomeTable input[type=number]')].map(el=>+el.value);
+  let sumC = costs.reduce((a,b)=>a+b,0);
+  let sumI = income.reduce((a,b)=>a+b,0);
+  document.getElementById('totalCost').textContent = sumC.toLocaleString();
+  document.getElementById('totalIncome').textContent = sumI.toLocaleString();
+  document.getElementById('netBalance').textContent = (sumI - sumC).toLocaleString();
+}
+
+function saveData() {
+  let data = {
+    dailyDate: document.getElementById('dailyDate').value,
+    daily: [...document.querySelectorAll('#dailyTable tr')].slice(1).map(r => ({
+      title: r.cells[0].querySelector('input') ? r.cells[0].querySelector('input').value : '',
+      amount: r.cells[1].querySelector('input') ? r.cells[1].querySelector('input').value : ''
+    })),
+    reminder: [...document.querySelectorAll('#reminderTable tr')].slice(1).map(r => ({
+      title: r.cells[0].querySelector('input').value,
+      amount: r.cells[1].querySelector('input').value,
+      status: r.cells[2].querySelector('input').checked
+    })),
+    payment: [...document.querySelectorAll('#paymentTable tr')].slice(1).map(r => ({
+      title: r.cells[0].querySelector('input').value,
+      amount: r.cells[1].querySelector('input').value,
+      status: r.cells[2].querySelector('input').checked
+    })),
+    income: [...document.querySelectorAll('#incomeTable tr')].slice(1).map(r => ({
+      title: r.cells[0].querySelector('input').value,
+      amount: r.cells[1].querySelector('input').value,
+      status: r.cells[2].querySelector('input').checked
+    }))
+  };
+  localStorage.setItem('financeDataV7', JSON.stringify(data));
+  updateSummary();
+}
+
+function loadData() {
+  let data = JSON.parse(localStorage.getItem('financeDataV7') || '{}');
+  if (!data) return;
+  document.getElementById('dailyDate').value = data.dailyDate || '';
+  (data.daily||[]).forEach(i=>{
+    let r = document.getElementById('dailyTable').insertRow();
+    r.insertCell(0).innerHTML = `<input type="text" value="${i.title||''}">`;
+    r.insertCell(1).innerHTML = `<input type="number" value="${i.amount||0}">`;
+  });
+  (data.reminder||[]).forEach(i=>{
+    let r = document.getElementById('reminderTable').insertRow();
+    r.insertCell(0).innerHTML = `<input type="text" value="${i.title||''}">`;
+    r.insertCell(1).innerHTML = `<input type="number" value="${i.amount||0}">`;
+    let c = r.insertCell(2);
+    c.innerHTML = `<input type="checkbox" class="status">`;
+    c.querySelector('input').checked = i.status || false;
+    c.querySelector('input').onchange = saveData;
+  });
+  (data.payment||[]).forEach(i=>{
+    let r = document.getElementById('paymentTable').insertRow();
+    r.insertCell(0).innerHTML = `<input type="text" value="${i.title||''}">`;
+    r.insertCell(1).innerHTML = `<input type="number" value="${i.amount||0}">`;
+    let c = r.insertCell(2);
+    c.innerHTML = `<input type="checkbox" class="status">`;
+    c.querySelector('input').checked = i.status || false;
+    c.querySelector('input').onchange = saveData;
+  });
+  (data.income||[]).forEach(i=>{
+    let r = document.getElementById('incomeTable').insertRow();
+    r.insertCell(0).innerHTML = `<input type="text" value="${i.title||''}">`;
+    r.insertCell(1).innerHTML = `<input type="number" value="${i.amount||0}">`;
+    let c = r.insertCell(2);
+    c.innerHTML = `<input type="checkbox" class="status">`;
+    c.querySelector('input').checked = i.status || false;
+    c.querySelector('input').onchange = saveData;
+  });
+  updateSummary();
+}
+
+window.onload = loadData;
+</script>
+
+</body>
+</html>
